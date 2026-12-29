@@ -400,8 +400,9 @@ window.EmberCollimator = window.EmberCollimator || {};
       if (!gate) return;
       const limitY = this.renderer.chamberRadius * 0.78;
 
-      if (this.keys.has('KeyI')) gate.targetY -= 240 * dt;
-      if (this.keys.has('KeyK')) gate.targetY += 240 * dt;
+      const moveSpeed = this.wave >= 2 ? 290 : 240;
+      if (this.keys.has('KeyI')) gate.targetY -= moveSpeed * dt;
+      if (this.keys.has('KeyK')) gate.targetY += moveSpeed * dt;
       if (this.keys.has('KeyJ') || this.keys.has('BracketLeft')) gate.targetGap -= 90 * dt;
       if (this.keys.has('KeyL') || this.keys.has('BracketRight')) gate.targetGap += 90 * dt;
 
@@ -933,18 +934,24 @@ window.EmberCollimator = window.EmberCollimator || {};
     _updateCharcoalDrafts(dt) {
       if (this.wave < 2) return;
       const R = this.renderer.chamberRadius;
+      const maxDrafts = this.wave === 2 ? 2 : 3;
       this.draftTimer -= dt;
-      if (this.draftTimer <= 0 && this.charcoalDrafts.length < 3) {
-        this.draftTimer = Math.max(2.6, 4.8 - (this.wave - 2) * 0.35);
+      if (this.draftTimer <= 0 && this.charcoalDrafts.length < maxDrafts) {
+        this.draftTimer = Math.max(2.8, 4.6 - (this.wave - 2) * 0.3);
         const dir = Math.random() < 0.5 ? 1 : -1;
         const laneSign = Math.random() < 0.5 ? -1 : 1;
-        const y = laneSign * rand(CFG.coreRadius + 30, R * 0.72);
+        // Keep drafts outside the stationary central core so the puzzle stays fair and solvable
+        const y = laneSign * rand(CFG.coreRadius + 40, R * 0.72);
         this.charcoalDrafts.push(EC.Entities.createCharcoalDraft(y, dir, R, this.wave));
       }
 
       const gate = this.cinderGate;
       for (let i = this.charcoalDrafts.length - 1; i >= 0; i--) {
         const d = this.charcoalDrafts[i];
+        if (d.telegraph > 0) {
+          d.telegraph -= dt;
+          continue;
+        }
         d.x += d.dir * d.speed * dt;
         d.phase += dt * 4.5;
 

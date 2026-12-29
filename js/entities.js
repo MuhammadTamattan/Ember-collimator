@@ -156,13 +156,14 @@ window.EmberCollimator = window.EmberCollimator || {};
 
   function createCharcoalDraft(y, dir, chamberRadius, stage) {
     return {
-      x: -dir * (chamberRadius * 1.12),
+      x: -dir * (chamberRadius * 1.05),
       y,
       dir,
-      speed: 125 + Math.min(stage - 2, 6) * 18,
-      radius: 20,
+      speed: 135 + Math.min(stage - 2, 6) * 18,
+      radius: 18,
       length: 76,
       phase: rand(0, TAU),
+      telegraph: 0.85,
     };
   }
 
