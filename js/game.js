@@ -168,11 +168,14 @@ window.EmberCollimator = window.EmberCollimator || {};
       }
       this.prisms.push(EC.Entities.createPrismRelay(-Math.PI * 0.25, R * 0.56));
 
-      // Level 2+: spawn additional collimator prism nodes
+      // Level 2+: spawn additional collimator prism nodes coupled to puzzle rings
       if (this.wave >= 2 && this.prisms.length < 2) {
         const R = this.renderer.chamberRadius;
-        this.prisms.push(EC.Entities.createPrismRelay(-0.6, R * 0.52));
-        this.prisms.push(EC.Entities.createPrismRelay(2.2, R * 0.58));
+        const p1 = EC.Entities.createPrismRelay(-0.6, R * this.puzzleRings[0].radiusRatio);
+        p1.ringIndex = 0;
+        const p2 = EC.Entities.createPrismRelay(2.2, R * this.puzzleRings[2].radiusRatio);
+        p2.ringIndex = 2;
+        this.prisms.push(p1, p2);
       }
       if (startWave === 1) {
         this.cinderGate.targetGap = 52;
@@ -580,7 +583,13 @@ window.EmberCollimator = window.EmberCollimator || {};
       for (let i = this.prisms.length - 1; i >= 0; i--) {
         const p = this.prisms[i];
         p.age += dt;
-        p.angle += p.angularSpeed * dt;
+        if (typeof p.ringIndex === 'number' && this.puzzleRings[p.ringIndex]) {
+          const ring = this.puzzleRings[p.ringIndex];
+          p.angle += ring.angularVel * dt;
+          p.orbitRadius = R * ring.radiusRatio;
+        } else {
+          p.angle += p.angularSpeed * dt;
+        }
         p.x = Math.cos(p.angle) * p.orbitRadius;
         p.y = Math.sin(p.angle) * p.orbitRadius;
         p.energy = damp(p.energy, p.active ? 1 : 0, p.active ? 16 : 6, dt);
@@ -868,9 +877,11 @@ window.EmberCollimator = window.EmberCollimator || {};
                 if (this.wave === 1) {
                   this._triggerLevelVictory();
                 } else {
-                  this.waveKills += 3;
-                  if (this.waveKills >= this.waveQuota) {
-                    this._advanceWave();
+                  const allActivated = this.targetApertures.every((t) => t.activated);
+                  if (allActivated) {
+                    this._triggerLevelVictory();
+                  } else {
+                    this.waveKills += 3;
                   }
                 }
               }
@@ -905,7 +916,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         const ta = this.targetApertures[i];
         if (ta.flash > 0) ta.flash = Math.max(0, ta.flash - dt);
         if (ta.activated) {
-          this.targetApertures.splice(i, 1);
+          ta.alignment = 1;
           continue;
         }
         // Gentle alignment decay when not actively receiving collimated rays
@@ -1200,7 +1211,9 @@ window.EmberCollimator = window.EmberCollimator || {};
 
     _syncHUD(force) {
       if (!force && this.mode !== STATES.PLAYING) return;
-      let objectiveText = `STAGE ${EC.Math.pad2(this.wave)} · CLEAR HOSTILES (${this.waveKills}/${this.waveQuota})`;
+      const litTargets = this.targetApertures ? this.targetApertures.filter((t) => t.activated).length : 0;
+      const totalTargets = this.targetApertures ? this.targetApertures.length : 1;
+      let objectiveText = `STAGE ${EC.Math.pad2(this.wave)} · ALIGN TARGETS (${litTargets}/${totalTargets})`;
       if (this.wave === 1) {
         const gate = this.cinderGate;
         if (gate && gate.blocked) {
