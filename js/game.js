@@ -815,6 +815,16 @@ window.EmberCollimator = window.EmberCollimator || {};
                 this.effects.spawnRing(ta.x, ta.y, 12, 64, P.gold, 3, 0.5);
                 this.effects.spawnText(ta.x, ta.y - 24, `TARGET ACTIVATED +${pts}`, P.patinaBright, 1.1);
                 this.audio.playPrismChime();
+
+                // Completing the introductory target puzzle advances Level 1
+                if (this.wave === 1) {
+                  this._advanceWave();
+                } else {
+                  this.waveKills += 3;
+                  if (this.waveKills >= this.waveQuota) {
+                    this._advanceWave();
+                  }
+                }
               }
             } else if (!hb.hitSet.has(ta)) {
               hb.hitSet.add(ta);
@@ -1112,12 +1122,27 @@ window.EmberCollimator = window.EmberCollimator || {};
 
     _syncHUD(force) {
       if (!force && this.mode !== STATES.PLAYING) return;
+      let objectiveText = `STAGE ${EC.Math.pad2(this.wave)} · CLEAR HOSTILES (${this.waveKills}/${this.waveQuota})`;
+      if (this.wave === 1) {
+        const gate = this.cinderGate;
+        if (gate && gate.blocked) {
+          objectiveText = 'HINT: Move Collimator away from center core (I / K or Drag)';
+        } else if (gate && gate.validPosition) {
+          objectiveText = 'ALIGNED! Hold steady for the orange particle beam to activate Target';
+        } else if (gate && gate.alignedTarget && gate.gap > 56) {
+          objectiveText = 'HINT: Narrow the slit (J / L or Mouse Wheel) to collimate beam';
+        } else {
+          objectiveText = 'OBJECTIVE: Drag / I-K Collimator to Target & Narrow Slit (J-L / Wheel)';
+        }
+      }
+
       this.ui.updateHUD({
         score: this.score,
         best: this.bestScore,
         combo: this.combo,
         wave: this.wave,
         waveProgress: clamp(this.waveKills / Math.max(1, this.waveQuota), 0, 1),
+        objectiveText,
         flux: clamp(this.collimator.flux / CFG.fluxMax, 0, 1),
         heat: clamp(this.collimator.heat, 0, 1),
         overheated: this.collimator.overheated,

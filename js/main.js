@@ -26,6 +26,7 @@
     const elBest = document.getElementById('hud-best');
     const elWave = document.getElementById('hud-wave');
     const elWaveBar = document.getElementById('hud-wave-bar');
+    const elObjective = document.getElementById('hud-objective');
     const elFluxBar = document.getElementById('hud-flux-bar');
     const elFluxHint = document.getElementById('hud-flux-hint');
     const elHeatBar = document.getElementById('hud-heat-bar');
@@ -90,6 +91,9 @@
         elCombo.textContent = `×${data.combo.toFixed(1)}`;
         elWave.textContent = `STAGE ${pad2(data.wave)}`;
         elWaveBar.style.width = `${(data.waveProgress * 100).toFixed(1)}%`;
+        if (elObjective && data.objectiveText) {
+          elObjective.textContent = data.objectiveText;
+        }
 
         elFluxBar.style.width = `${(data.flux * 100).toFixed(1)}%`;
         const fluxReady = data.flux >= 0.999;
