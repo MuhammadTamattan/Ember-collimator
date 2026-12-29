@@ -563,7 +563,12 @@ window.EmberCollimator = window.EmberCollimator || {};
       ctx.globalCompositeOperation = 'lighter';
       const slitGlow = ctx.createLinearGradient(gate.x - 16, gate.y, gate.x + 16, gate.y);
       slitGlow.addColorStop(0, 'rgba(255, 140, 26, 0)');
-      slitGlow.addColorStop(0.5, `rgba(255, 210, 102, ${0.28 + flash * 0.55})`);
+      const slitColor = gate.blocked
+        ? `rgba(239, 68, 68, ${0.42 + flash * 0.4})`
+        : gate.validPosition
+          ? `rgba(158, 240, 232, ${0.42 + flash * 0.5})`
+          : `rgba(255, 210, 102, ${0.26 + flash * 0.55})`;
+      slitGlow.addColorStop(0.5, slitColor);
       slitGlow.addColorStop(1, 'rgba(255, 140, 26, 0)');
       ctx.fillStyle = slitGlow;
       ctx.fillRect(gate.x - 16, gate.y - halfGap, 32, gate.gap);
@@ -578,7 +583,13 @@ window.EmberCollimator = window.EmberCollimator || {};
         ctx.translate(gate.x, jy);
 
         ctx.fillStyle = '#241812';
-        ctx.strokeStyle = gate.dragging || flash > 0.1 ? P.whiteHot : P.brass;
+        ctx.strokeStyle = gate.blocked
+          ? P.crimson
+          : gate.validPosition
+            ? P.patinaBright
+            : gate.dragging || flash > 0.1
+              ? P.whiteHot
+              : P.brass;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(-jawW * 0.5, 0);
@@ -590,7 +601,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         ctx.stroke();
 
         // Glowing inner focusing lens lip
-        ctx.strokeStyle = flash > 0.1 ? P.whiteHot : P.gold;
+        ctx.strokeStyle = gate.blocked ? P.crimsonBright : gate.validPosition ? P.patinaBright : flash > 0.1 ? P.whiteHot : P.gold;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(-jawW * 0.42, 0);
@@ -599,6 +610,21 @@ window.EmberCollimator = window.EmberCollimator || {};
 
         ctx.restore();
       });
+
+      // Clear status label next to gate
+      ctx.font = '700 10px "Consolas", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      if (gate.blocked) {
+        ctx.fillStyle = P.crimsonBright;
+        ctx.fillText('INVALID POS', gate.x + 22, gate.y);
+      } else if (gate.validPosition) {
+        ctx.fillStyle = P.patinaBright;
+        ctx.fillText('ALIGNED', gate.x + 22, gate.y);
+      } else if (gate.alignedTarget && gate.gap > 56) {
+        ctx.fillStyle = P.gold;
+        ctx.fillText('NARROW SLIT', gate.x + 22, gate.y);
+      }
 
       void t;
       ctx.restore();

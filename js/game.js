@@ -352,6 +352,21 @@ window.EmberCollimator = window.EmberCollimator || {};
       gate.y = damp(gate.y, gate.targetY, 16, dt);
       gate.gap = damp(gate.gap, gate.targetGap, 16, dt);
       if (gate.flash > 0) gate.flash = Math.max(0, gate.flash - dt);
+
+      // Puzzle alignment & valid/invalid position calculation
+      gate.blocked = Math.abs(gate.y) < CFG.coreRadius + 16;
+      gate.alignedTarget = null;
+      gate.validPosition = false;
+      if (!gate.blocked && this.targetApertures) {
+        for (let i = 0; i < this.targetApertures.length; i++) {
+          const ta = this.targetApertures[i];
+          if (Math.abs(gate.y - ta.y) <= ta.slitHalf + 8) {
+            gate.alignedTarget = ta;
+            gate.validPosition = gate.gap <= 56;
+            break;
+          }
+        }
+      }
     }
 
     _updateCollimator(dt) {
@@ -654,10 +669,18 @@ window.EmberCollimator = window.EmberCollimator || {};
       const R = this.renderer.chamberRadius;
       this.hBeamTimer -= dt;
       if (this.hBeamTimer <= 0 && this.horizontalBeams.length < 3) {
-        this.hBeamTimer = Math.max(2.2, 4.4 - (this.wave - 1) * 0.25);
-        const dir = Math.random() < 0.5 ? 1 : -1;
-        const laneSign = Math.random() < 0.5 ? -1 : 1;
-        const y = laneSign * rand(CFG.coreRadius + 34, R * 0.76);
+        this.hBeamTimer = Math.max(2.0, 4.0 - (this.wave - 1) * 0.22);
+        let dir = Math.random() < 0.5 ? 1 : -1;
+        let y;
+        // Prioritize spawning a beam aimed toward an active Target Aperture so puzzle is always playable
+        if (this.targetApertures && this.targetApertures.length > 0 && Math.random() < 0.7) {
+          const ta = this.targetApertures[Math.floor(Math.random() * this.targetApertures.length)];
+          y = ta.y;
+          dir = ta.side; // travels from opposite wall toward target aperture
+        } else {
+          const laneSign = Math.random() < 0.5 ? -1 : 1;
+          y = laneSign * rand(CFG.coreRadius + 34, R * 0.76);
+        }
         this.horizontalBeams.push(EC.Entities.createHorizontalBeam(y, dir, R, this.wave));
       }
 
