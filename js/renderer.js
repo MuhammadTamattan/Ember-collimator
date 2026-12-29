@@ -20,6 +20,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.centerX = 640;
       this.centerY = 360;
       this.chamberRadius = 320;
+      this.environment = EC.BellowsRoomEnvironment ? new EC.BellowsRoomEnvironment() : null;
     }
 
     resize() {
@@ -32,6 +33,9 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.centerX = this.width * 0.5;
       this.centerY = this.height * 0.5;
       this.chamberRadius = Math.min(this.width, this.height) * 0.5 * EC.CONFIG.chamberRadiusRatio;
+      if (this.environment) {
+        this.environment.resize(this.width, this.height, this.dpr, this.chamberRadius);
+      }
     }
 
     render(state) {
@@ -100,23 +104,32 @@ window.EmberCollimator = window.EmberCollimator || {};
       const h = this.height;
       const cx = this.centerX;
       const cy = this.centerY;
-      const r = Math.max(w, h) * 0.72;
 
-      const glowBoost = 0.08 + col.focus * 0.1 + (col.prismHitActive ? 0.08 : 0);
-      const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, r);
-      grad.addColorStop(0, `rgba(110, 56, 18, ${0.42 + glowBoost})`);
-      grad.addColorStop(0.28, '#1b120b');
-      grad.addColorStop(0.68, '#0c0805');
-      grad.addColorStop(1, '#050302');
+      // Render the dark atmospheric blacksmith bellows room backdrop
+      if (this.environment) {
+        this.environment.draw(ctx, t, col);
+      } else {
+        ctx.fillStyle = '#0c0805';
+        ctx.fillRect(0, 0, w, h);
+      }
 
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      // Subtle smoky recess disc beneath the collimator optical arena for crisp readability
+      const arenaGrad = ctx.createRadialGradient(cx, cy, this.chamberRadius * 0.12, cx, cy, this.chamberRadius * 1.06);
+      const glowBoost = 0.06 + col.focus * 0.09 + (col.prismHitActive ? 0.06 : 0);
+      arenaGrad.addColorStop(0, `rgba(92, 46, 16, ${0.28 + glowBoost})`);
+      arenaGrad.addColorStop(0.68, 'rgba(14, 9, 6, 0.52)');
+      arenaGrad.addColorStop(0.95, 'rgba(8, 5, 3, 0.34)');
+      arenaGrad.addColorStop(1, 'rgba(8, 5, 3, 0)');
+      ctx.fillStyle = arenaGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, this.chamberRadius * 1.06, 0, TAU);
+      ctx.fill();
 
-      // Very faint furnace breathing ring far behind
+      // Subtle furnace breathing pulse halo at core center
       const pulse = 0.5 + 0.5 * Math.sin(t * 1.4);
       ctx.save();
-      ctx.globalAlpha = 0.06 + pulse * 0.03;
-      const aura = ctx.createRadialGradient(cx, cy, 20, cx, cy, this.chamberRadius * 0.75);
+      ctx.globalAlpha = 0.07 + pulse * 0.03;
+      const aura = ctx.createRadialGradient(cx, cy, 20, cx, cy, this.chamberRadius * 0.72);
       aura.addColorStop(0, P.amber);
       aura.addColorStop(1, 'transparent');
       ctx.fillStyle = aura;
@@ -875,7 +888,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         Math.max(w, h) * 0.72
       );
       vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(0,0,0,0.58)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.44)');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
 
