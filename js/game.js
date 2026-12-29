@@ -35,6 +35,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.prisms = [];
       this.enemies = [];
       this.horizontalBeams = [];
+      this.targetApertures = [];
       this.cinderGate = EC.Entities.createCinderCollimatorGate();
 
       // Progression & metrics
@@ -136,6 +137,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.prisms = [];
       this.enemies = [];
       this.horizontalBeams = [];
+      this.targetApertures = [];
       this.cinderGate = EC.Entities.createCinderCollimatorGate();
       this.effects.reset();
 
@@ -273,6 +275,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this._updatePrisms(dt);
       this._solveAndApplyBeams(dt);
       this._updateHorizontalBeams(dt);
+      this._updateTargetApertures(dt);
       this._updateNova(dt);
       this._updateSpawner(dt);
       this._updateEnemies(dt);
@@ -763,9 +766,61 @@ window.EmberCollimator = window.EmberCollimator || {};
           }
         }
 
+        // Collision detection: horizontal beam vs Target Apertures
+        for (let tIdx = 0; tIdx < this.targetApertures.length; tIdx++) {
+          const ta = this.targetApertures[tIdx];
+          if (ta.activated) continue;
+          const hit = pointToSegment(ta.x, ta.y, hb.tailX, hb.y, hb.headX, hb.y);
+          if (hit.dist <= ta.slitHalf + hb.width * 0.4) {
+            if (hb.collimated) {
+              ta.alignment = Math.min(1, ta.alignment + 1.45 * dt);
+              ta.flash = 0.14;
+              if (ta.alignment >= 1 && !ta.activated) {
+                ta.activated = true;
+                const pts = Math.round(350 * this.combo);
+                this._addScore(pts);
+                this._bumpCombo(0.6);
+                this.collimator.flux = Math.min(CFG.fluxMax, this.collimator.flux + 25);
+                this.effects.spawnBurst(ta.x, ta.y, 26, P.patinaBright, 80, 260, 2, 4, 0.25, 0.6);
+                this.effects.spawnRing(ta.x, ta.y, 12, 64, P.gold, 3, 0.5);
+                this.effects.spawnText(ta.x, ta.y - 24, `TARGET ACTIVATED +${pts}`, P.patinaBright, 1.1);
+                this.audio.playPrismChime();
+              }
+            } else if (!hb.hitSet.has(ta)) {
+              hb.hitSet.add(ta);
+              this.effects.spawnText(ta.x, ta.y - 20, 'NARROW BEAM!', P.amber, 0.85);
+            }
+          }
+        }
+
         // Remove once tail exits the chamber
         if ((hb.dir > 0 && hb.tailX > hb.endX) || (hb.dir < 0 && hb.tailX < hb.endX)) {
           this.horizontalBeams.splice(i, 1);
+        }
+      }
+    }
+
+    _updateTargetApertures(dt) {
+      const R = this.renderer.chamberRadius;
+      // Keep 2 target apertures active (one left, one right)
+      if (this.targetApertures.length < 2) {
+        const hasLeft = this.targetApertures.some((t) => t.side === -1);
+        const side = hasLeft ? 1 : -1;
+        const laneSign = Math.random() < 0.5 ? -1 : 1;
+        const y = laneSign * rand(CFG.coreRadius + 38, R * 0.72);
+        this.targetApertures.push(EC.Entities.createTargetAperture(side, y, R));
+      }
+
+      for (let i = this.targetApertures.length - 1; i >= 0; i--) {
+        const ta = this.targetApertures[i];
+        if (ta.flash > 0) ta.flash = Math.max(0, ta.flash - dt);
+        if (ta.activated) {
+          this.targetApertures.splice(i, 1);
+          continue;
+        }
+        // Gentle alignment decay when not actively receiving collimated rays
+        if (ta.flash <= 0 && ta.alignment > 0) {
+          ta.alignment = Math.max(0, ta.alignment - 0.14 * dt);
         }
       }
     }
@@ -1049,6 +1104,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         prisms: this.prisms,
         enemies: this.enemies,
         horizontalBeams: this.horizontalBeams,
+        targetApertures: this.targetApertures,
         cinderGate: this.cinderGate,
         effects: this.effects,
         shakeX: this.shakeX,

@@ -141,6 +141,19 @@ window.EmberCollimator = window.EmberCollimator || {};
     };
   }
 
+  function createTargetAperture(side, y, chamberRadius) {
+    return {
+      side, // -1 = left wall, 1 = right wall
+      x: side * (chamberRadius * 0.86),
+      y,
+      radius: 22,
+      slitHalf: 10,
+      alignment: 0, // 0..1 visible alignment indicator
+      activated: false,
+      flash: 0,
+    };
+  }
+
   EC.Entities = {
     createCollimator,
     createEmberMote,
@@ -148,5 +161,6 @@ window.EmberCollimator = window.EmberCollimator || {};
     createEnemy,
     createHorizontalBeam,
     createCinderCollimatorGate,
+    createTargetAperture,
   };
 })(window.EmberCollimator);

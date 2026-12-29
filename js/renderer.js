@@ -77,6 +77,9 @@ window.EmberCollimator = window.EmberCollimator || {};
       // Movable Cinder-Hearth Collimator Gate
       this._drawCinderGate(ctx, state.cinderGate, t);
 
+      // Target Apertures with visible alignment indicators
+      this._drawTargetApertures(ctx, state.targetApertures, t);
+
       // Shockwave / Nova rings
       this._drawNovaWave(ctx, state.collimator.novaWave);
       this._drawRings(ctx, state.effects.rings);
@@ -599,6 +602,64 @@ window.EmberCollimator = window.EmberCollimator || {};
 
       void t;
       ctx.restore();
+    }
+
+    _drawTargetApertures(ctx, targets, t) {
+      if (!targets || targets.length === 0) return;
+
+      for (let i = 0; i < targets.length; i++) {
+        const ta = targets[i];
+        const align = clamp(ta.alignment, 0, 1);
+        const pulse = 0.85 + 0.15 * Math.sin(t * 6 + i);
+
+        ctx.save();
+        ctx.translate(ta.x, ta.y);
+
+        // Outer alignment progress ring
+        ctx.strokeStyle = 'rgba(201, 138, 59, 0.25)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, ta.radius + 6, 0, TAU);
+        ctx.stroke();
+
+        if (align > 0.01) {
+          ctx.strokeStyle = align > 0.75 ? P.patinaBright : P.gold;
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, 0, ta.radius + 6, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * align);
+          ctx.stroke();
+        }
+
+        // Brass & obsidian target housing
+        ctx.fillStyle = '#1b1410';
+        ctx.strokeStyle = ta.flash > 0 ? P.whiteHot : align > 0.5 ? P.patinaBright : P.brass;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, ta.radius, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+
+        // Horizontal precision alignment slit indicator
+        ctx.strokeStyle = ta.flash > 0 ? P.whiteHot : `rgba(158, 240, 232, ${(0.45 + align * 0.55) * pulse})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-ta.radius * 0.75, 0);
+        ctx.lineTo(ta.radius * 0.75, 0);
+        ctx.stroke();
+
+        // Upper & lower slit bracket ticks
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
+        ctx.lineWidth = 1.5;
+        [-ta.slitHalf, ta.slitHalf].forEach((sy) => {
+          ctx.beginPath();
+          ctx.moveTo(-8, sy);
+          ctx.lineTo(8, sy);
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
     }
 
     _drawNovaWave(ctx, nova) {
