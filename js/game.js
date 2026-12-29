@@ -63,6 +63,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.prismTimer = 6.0;
       this.hBeamTimer = 2.6;
       this.draftTimer = 3.2;
+      this.gearTickCooldown = 0;
       this.bossSpawnedForWave = 0;
 
       // Screen feel
@@ -367,10 +368,15 @@ window.EmberCollimator = window.EmberCollimator || {};
       const rings = this.puzzleRings;
       if (!rings || rings.length === 0) return;
 
+      if (this.gearTickCooldown > 0) this.gearTickCooldown -= dt;
       // Moving the Cinder-Hearth Collimator imparts smooth torque to the middle gear ring
       if (this.cinderGate && Math.abs(this.cinderGate.targetY - this.cinderGate.y) > 1.5) {
         const torque = (this.cinderGate.targetY - this.cinderGate.y) * 0.012;
         this.applyRingMomentum(1, torque * dt);
+        if (this.gearTickCooldown <= 0) {
+          this.audio.playGearTick();
+          this.gearTickCooldown = 0.14;
+        }
       }
 
       for (let i = 0; i < rings.length; i++) {

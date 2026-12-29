@@ -40,6 +40,7 @@ window.EmberCollimator = window.EmberCollimator || {};
 
         this.noiseBuffer = this._createNoiseBuffer(1.2);
         this._initBeamHum();
+        this._initForgeAmbiance();
         this.unlocked = true;
       } catch (_) {
         // Audio unavailable (e.g. headless browser)
@@ -81,6 +82,41 @@ window.EmberCollimator = window.EmberCollimator || {};
 
       this.beamOsc1.start();
       this.beamOsc2.start();
+    }
+
+    _initForgeAmbiance() {
+      if (!this.noiseBuffer) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 145;
+
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.055;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master);
+      src.start();
+    }
+
+    playGearTick() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(190 + Math.random() * 40, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.04);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.05);
     }
 
     setMuted(muted) {
