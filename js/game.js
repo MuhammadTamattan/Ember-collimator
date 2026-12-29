@@ -158,7 +158,12 @@ window.EmberCollimator = window.EmberCollimator || {};
       }
       this.prisms.push(EC.Entities.createPrismRelay(-Math.PI * 0.25, R * 0.56));
 
-      // Level 1: Easy introductory puzzle (1 target aperture, gentle beam & enemy pace)
+      // Level 2+: spawn additional collimator prism nodes
+      if (this.wave >= 2 && this.prisms.length < 2) {
+        const R = this.renderer.chamberRadius;
+        this.prisms.push(EC.Entities.createPrismRelay(-0.6, R * 0.52));
+        this.prisms.push(EC.Entities.createPrismRelay(2.2, R * 0.58));
+      }
       if (startWave === 1) {
         this.cinderGate.targetGap = 52;
         this.cinderGate.gap = 52;
@@ -842,7 +847,7 @@ window.EmberCollimator = window.EmberCollimator || {};
 
     _updateTargetApertures(dt) {
       const R = this.renderer.chamberRadius;
-      const desiredTargets = this.wave === 1 ? 1 : 2;
+      const desiredTargets = this.wave === 1 ? 1 : 3;
       if (this.targetApertures.length < desiredTargets) {
         const hasLeft = this.targetApertures.some((t) => t.side === -1);
         const side = hasLeft ? 1 : -1;

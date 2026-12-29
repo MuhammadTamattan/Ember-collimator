@@ -161,7 +161,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         ctx.stroke();
       }
 
-      // Concentric calibrated rings
+      // Concentric calibrated rings (Level 2+ adds multiple rotating puzzle rings)
       const rings = [
         { r: R * 0.36, alpha: 0.14, dash: [6, 10] },
         { r: R * 0.64, alpha: 0.16, dash: [] },
@@ -171,12 +171,28 @@ window.EmberCollimator = window.EmberCollimator || {};
       rings.forEach((ring) => {
         ctx.beginPath();
         ctx.setLineDash(ring.dash);
-        ctx.strokeStyle = `rgba(218, 157, 72, ${ring.alpha})`;
+        ctx.strokeStyle = wave >= 2 ? `rgba(72, 169, 166, ${ring.alpha + 0.08})` : `rgba(218, 157, 72, ${ring.alpha})`;
         ctx.lineWidth = ring.r === R ? 1.8 : 1;
         ctx.arc(0, 0, ring.r, 0, TAU);
         ctx.stroke();
       });
       ctx.setLineDash([]);
+
+      // Level 2+ multiple counter-rotating puzzle rings
+      if (wave >= 2) {
+        [0.48, 0.76].forEach((ratio, idx) => {
+          const pr = R * ratio;
+          const rot = t * (idx % 2 === 0 ? 0.18 : -0.14);
+          ctx.strokeStyle = idx % 2 === 0 ? 'rgba(158, 240, 232, 0.28)' : 'rgba(255, 209, 102, 0.24)';
+          ctx.lineWidth = 2.2;
+          for (let seg = 0; seg < 4; seg++) {
+            const sa = rot + (seg * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, pr, sa, sa + 0.95);
+            ctx.stroke();
+          }
+        });
+      }
 
       // Slowly rotating outer brass vernier ring ticks
       ctx.save();
