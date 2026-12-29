@@ -40,6 +40,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.combo = 1.0;
       this.maxCombo = 1.0;
       this.comboTimer = 0;
+      this.selectedStage = 1;
       this.wave = 1;
       this.waveKills = 0;
       this.waveQuota = 8;
@@ -111,16 +112,17 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.rafId = requestAnimationFrame(tick);
     }
 
-    startNewRun() {
+    startNewRun(stageOverride) {
       this.audio.unlock();
+      const startWave = clamp(Math.floor(stageOverride || this.selectedStage || 1), 1, 10);
       this.mode = STATES.PLAYING;
       this.score = 0;
       this.combo = 1.0;
       this.maxCombo = 1.0;
       this.comboTimer = 0;
-      this.wave = 1;
+      this.wave = startWave;
       this.waveKills = 0;
-      this.waveQuota = this._quotaForWave(1);
+      this.waveQuota = this._quotaForWave(startWave);
       this.embersRefined = 0;
       this.prismRefracts = 0;
       this.newBestFlag = false;
@@ -149,7 +151,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.prisms.push(EC.Entities.createPrismRelay(-Math.PI * 0.25, R * 0.56));
 
       this.effects.spawnRing(0, 0, 28, R * 0.7, P.gold, 4, 0.65);
-      this.ui.showStageBanner('ALIGNMENT SEQUENCE', 'STAGE 01');
+      this.ui.showStageBanner('ALIGNMENT SEQUENCE', `STAGE ${EC.Math.pad2(this.wave)}`);
       this.ui.onStateChange(this.mode, this);
       this._syncHUD(true);
     }

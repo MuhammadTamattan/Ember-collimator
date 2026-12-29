@@ -15,8 +15,11 @@
     // Elements
     const elHud = document.getElementById('hud');
     const elOverlayTitle = document.getElementById('overlay-title');
+    const elOverlayInstructions = document.getElementById('overlay-instructions');
     const elOverlayPause = document.getElementById('overlay-pause');
     const elOverlayGameOver = document.getElementById('overlay-gameover');
+    const elSelectedLevelName = document.getElementById('selected-level-name');
+    const elLevelSelect = document.getElementById('level-select');
 
     const elScore = document.getElementById('hud-score');
     const elCombo = document.getElementById('hud-combo');
@@ -151,6 +154,28 @@
 
     // Wire buttons
     document.getElementById('btn-start').addEventListener('click', () => game.startNewRun());
+    document.getElementById('btn-instructions').addEventListener('click', () => {
+      elOverlayTitle.classList.add('hidden');
+      elOverlayInstructions.classList.remove('hidden');
+    });
+    document.getElementById('btn-instructions-close').addEventListener('click', () => {
+      elOverlayInstructions.classList.add('hidden');
+      elOverlayTitle.classList.remove('hidden');
+    });
+
+    if (elLevelSelect && elLevelSelect.querySelectorAll) {
+      const levelBtns = elLevelSelect.querySelectorAll('.level-btn');
+      levelBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stage = parseInt(btn.getAttribute('data-stage'), 10) || 1;
+          const name = btn.getAttribute('data-name') || `STAGE ${pad2(stage)}`;
+          game.selectedStage = stage;
+          if (elSelectedLevelName) elSelectedLevelName.textContent = name;
+          levelBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+    }
+
     document.getElementById('btn-pause').addEventListener('click', () => game.togglePause());
     document.getElementById('btn-mute').addEventListener('click', () => {
       ui.setMutedIcon(game.toggleMute());

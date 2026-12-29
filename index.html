@@ -102,13 +102,30 @@
           Gather drifting embers inside your aperture. Focus the twin lenses to sear slag, bend beams through prism relays, and ignite the chamber.
         </p>
 
+        <div class="level-select-wrap">
+          <div class="level-select-header">
+            <span class="level-label">SELECT STAGE</span>
+            <span id="selected-level-name" class="level-name">STAGE 01 · IGNITION</span>
+          </div>
+          <div id="level-select" class="level-select" role="group" aria-label="Level Selection">
+            <button class="level-btn active" type="button" data-stage="1" data-name="STAGE 01 · IGNITION">01</button>
+            <button class="level-btn" type="button" data-stage="2" data-name="STAGE 02 · REFRACTION">02</button>
+            <button class="level-btn" type="button" data-stage="3" data-name="STAGE 03 · MONOLITH">03</button>
+            <button class="level-btn" type="button" data-stage="4" data-name="STAGE 04 · CRUCIBLE">04</button>
+            <button class="level-btn" type="button" data-stage="5" data-name="STAGE 05 · INFERNO">05</button>
+          </div>
+        </div>
+
         <div class="title-actions">
-          <button id="btn-start" class="btn-primary" type="button">
-            <span>IGNITE CORE</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-          </button>
+          <div class="title-actions-row">
+            <button id="btn-start" class="btn-primary" type="button">
+              <span>PLAY</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+            </button>
+            <button id="btn-instructions" class="btn-secondary" type="button">INSTRUCTIONS</button>
+          </div>
           <div id="title-best-wrap" class="best-badge hidden">
             BEST SCORE <strong id="title-best-score">0</strong>
           </div>
@@ -120,6 +137,38 @@
           <div class="ctrl-item"><kbd>RELEASE</kbd><span>GATHER / VENT</span></div>
           <div class="ctrl-item"><kbd>RMB / SHIFT</kbd><span>NOVA PULSE</span></div>
           <div class="ctrl-item"><kbd>P</kbd><span>PAUSE</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Overlay -->
+    <div id="overlay-instructions" class="overlay hidden">
+      <div class="panel-card instructions-card">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>OPERATOR MANUAL · G1582</span>
+        </div>
+        <h2 class="panel-title">INSTRUCTIONS</h2>
+        <div class="instructions-grid">
+          <div class="inst-block">
+            <h3>COLLIMATE &amp; GATHER</h3>
+            <p>Hold <strong>Left Click</strong> or <strong>Space</strong> to focus the twin brass lenses into a searing beam. Release to widen the cone, pull drifting <strong>Ember Motes</strong> inward, cool the core, and charge Flux.</p>
+          </div>
+          <div class="inst-block">
+            <h3>PRISM REFRACTION</h3>
+            <p>Aim your collimated beam through orbiting <strong>Prism Relays</strong> to split it into twin amplified super-beams for bonus damage and Coherence multiplier.</p>
+          </div>
+          <div class="inst-block">
+            <h3>CLEAN VENT &amp; NOVA</h3>
+            <p>Release high thermal load before hitting Overheat to trigger a <strong>Clean Vent</strong> (+Flux). At 100% Flux, press <strong>Right Click</strong> or <strong>Shift</strong> for a chamber-clearing <strong>Flux Nova</strong>.</p>
+          </div>
+          <div class="inst-block">
+            <h3>HOSTILES</h3>
+            <p><strong>Cinder</strong> drifters rush the core. <strong>Splitters</strong> fracture into fast shards. <strong>Siphons</strong> drain Flux nearby. <strong>Bulwarks</strong> &amp; <strong>Solar Monoliths</strong> require sustained focus.</p>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-instructions-close" class="btn-primary" type="button">BACK TO MENU</button>
         </div>
       </div>
     </div>
