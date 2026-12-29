@@ -36,6 +36,11 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.enemies = [];
       this.horizontalBeams = [];
       this.targetApertures = [];
+      this.puzzleRings = [
+        { radiusRatio: 0.36, teeth: 16, angle: 0, angularVel: 0.12 },
+        { radiusRatio: 0.56, teeth: 24, angle: 0.4, angularVel: -0.08 },
+        { radiusRatio: 0.78, teeth: 32, angle: 0.8, angularVel: 0.06 },
+      ];
       this.cinderGate = EC.Entities.createCinderCollimatorGate();
 
       // Progression & metrics
@@ -138,6 +143,11 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.enemies = [];
       this.horizontalBeams = [];
       this.targetApertures = [];
+      this.puzzleRings = [
+        { radiusRatio: 0.36, teeth: 16, angle: 0, angularVel: 0.12 },
+        { radiusRatio: 0.56, teeth: 24, angle: 0.4, angularVel: -0.08 },
+        { radiusRatio: 0.78, teeth: 32, angle: 0.8, angularVel: 0.06 },
+      ];
       this.cinderGate = EC.Entities.createCinderCollimatorGate();
       this.effects.reset();
 
@@ -282,6 +292,7 @@ window.EmberCollimator = window.EmberCollimator || {};
 
       this._updateInput(dt);
       this._updateCinderGate(dt);
+      this._updatePuzzleRings(dt);
       this._updateCollimator(dt);
       this._updateMotes(dt);
       this._updatePrisms(dt);
@@ -343,6 +354,38 @@ window.EmberCollimator = window.EmberCollimator || {};
 
       const wantFire = this.pointerDown || this.keys.has('Space') || this.keys.has('KeyW') || this.keys.has('ArrowUp');
       col.firing = wantFire && !col.overheated;
+    }
+
+    _updatePuzzleRings(dt) {
+      const rings = this.puzzleRings;
+      if (!rings || rings.length === 0) return;
+
+      // Moving the Cinder-Hearth Collimator imparts smooth torque to the middle gear ring
+      if (this.cinderGate && Math.abs(this.cinderGate.targetY - this.cinderGate.y) > 1.5) {
+        const torque = (this.cinderGate.targetY - this.cinderGate.y) * 0.012;
+        this.applyRingMomentum(1, torque * dt);
+      }
+
+      for (let i = 0; i < rings.length; i++) {
+        rings[i].angle += rings[i].angularVel * dt;
+        rings[i].angularVel = damp(rings[i].angularVel, 0, 1.8, dt);
+      }
+    }
+
+    applyRingMomentum(index, deltaVel) {
+      const rings = this.puzzleRings;
+      const r = rings[index];
+      if (!r) return;
+      r.angularVel += deltaVel;
+      // Transfer momentum to connected neighboring rings with inverse gear-ratio direction
+      if (index - 1 >= 0) {
+        const prev = rings[index - 1];
+        prev.angularVel -= deltaVel * (r.teeth / prev.teeth) * 0.85;
+      }
+      if (index + 1 < rings.length) {
+        const next = rings[index + 1];
+        next.angularVel -= deltaVel * (r.teeth / next.teeth) * 0.85;
+      }
     }
 
     _updateCinderGate(dt) {
@@ -1197,6 +1240,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         enemies: this.enemies,
         horizontalBeams: this.horizontalBeams,
         targetApertures: this.targetApertures,
+        puzzleRings: this.puzzleRings,
         cinderGate: this.cinderGate,
         effects: this.effects,
         shakeX: this.shakeX,

@@ -53,8 +53,8 @@ window.EmberCollimator = window.EmberCollimator || {};
       const shakeY = state.shakeY || 0;
       ctx.translate(this.centerX + shakeX, this.centerY + shakeY);
 
-      // Optical brass observatory ring & tick marks
-      this._drawChamberRings(ctx, t, state.collimator, state.wave);
+      // Optical brass observatory ring & coupled mechanical gear rings
+      this._drawChamberRings(ctx, t, state.collimator, state.wave, state.puzzleRings);
 
       // Ambient soot/ember dust
       this._drawAmbient(ctx, state.effects.ambient, t);
@@ -146,7 +146,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       ctx.restore();
     }
 
-    _drawChamberRings(ctx, t, col, wave) {
+    _drawChamberRings(ctx, t, col, wave, puzzleRings) {
       const R = this.chamberRadius;
 
       // Subtle cross-axis optical sightlines
@@ -178,19 +178,30 @@ window.EmberCollimator = window.EmberCollimator || {};
       });
       ctx.setLineDash([]);
 
-      // Level 2+ multiple counter-rotating puzzle rings
-      if (wave >= 2) {
-        [0.48, 0.76].forEach((ratio, idx) => {
-          const pr = R * ratio;
-          const rot = t * (idx % 2 === 0 ? 0.18 : -0.14);
-          ctx.strokeStyle = idx % 2 === 0 ? 'rgba(158, 240, 232, 0.28)' : 'rgba(255, 209, 102, 0.24)';
-          ctx.lineWidth = 2.2;
-          for (let seg = 0; seg < 4; seg++) {
-            const sa = rot + (seg * Math.PI) / 2;
+      // Coupled mechanical gear rings with teeth & bridging pinions
+      if (puzzleRings && puzzleRings.length > 0) {
+        puzzleRings.forEach((ring, idx) => {
+          const pr = R * ring.radiusRatio;
+          ctx.save();
+          ctx.rotate(ring.angle);
+          ctx.strokeStyle = wave >= 2
+            ? (idx % 2 === 0 ? 'rgba(158, 240, 232, 0.34)' : 'rgba(255, 209, 102, 0.28)')
+            : 'rgba(201, 138, 59, 0.22)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr, 0, TAU);
+          ctx.stroke();
+
+          // Machined gear teeth around ring perimeter
+          const toothLen = 6;
+          for (let k = 0; k < ring.teeth; k++) {
+            const a = (k / ring.teeth) * TAU;
             ctx.beginPath();
-            ctx.arc(0, 0, pr, sa, sa + 0.95);
+            ctx.moveTo(Math.cos(a) * (pr - 2), Math.sin(a) * (pr - 2));
+            ctx.lineTo(Math.cos(a) * (pr + toothLen), Math.sin(a) * (pr + toothLen));
             ctx.stroke();
           }
+          ctx.restore();
         });
       }
 
