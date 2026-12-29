@@ -158,6 +158,13 @@ window.EmberCollimator = window.EmberCollimator || {};
       }
       this.prisms.push(EC.Entities.createPrismRelay(-Math.PI * 0.25, R * 0.56));
 
+      // Level 1: Easy introductory puzzle (1 target aperture, gentle beam & enemy pace)
+      if (startWave === 1) {
+        this.cinderGate.targetGap = 52;
+        this.cinderGate.gap = 52;
+        this.hBeamTimer = 1.2;
+      }
+
       this.effects.spawnRing(0, 0, 28, R * 0.7, P.gold, 4, 0.65);
       this.ui.showStageBanner('ALIGNMENT SEQUENCE', `STAGE ${EC.Math.pad2(this.wave)}`);
       this.ui.onStateChange(this.mode, this);
@@ -825,13 +832,15 @@ window.EmberCollimator = window.EmberCollimator || {};
 
     _updateTargetApertures(dt) {
       const R = this.renderer.chamberRadius;
-      // Keep 2 target apertures active (one left, one right)
-      if (this.targetApertures.length < 2) {
+      const desiredTargets = this.wave === 1 ? 1 : 2;
+      if (this.targetApertures.length < desiredTargets) {
         const hasLeft = this.targetApertures.some((t) => t.side === -1);
         const side = hasLeft ? 1 : -1;
         const laneSign = Math.random() < 0.5 ? -1 : 1;
         const y = laneSign * rand(CFG.coreRadius + 38, R * 0.72);
-        this.targetApertures.push(EC.Entities.createTargetAperture(side, y, R));
+        const ta = EC.Entities.createTargetAperture(side, y, R);
+        if (this.wave === 1) ta.slitHalf = 14; // forgiving introductory slit
+        this.targetApertures.push(ta);
       }
 
       for (let i = this.targetApertures.length - 1; i >= 0; i--) {
@@ -887,13 +896,13 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.spawnTimer -= dt;
       if (this.spawnTimer > 0) return;
 
-      const cap = 7 + this.wave * 2;
+      const cap = this.wave === 1 ? 3 : 7 + this.wave * 2;
       if (this.enemies.length >= cap) {
         this.spawnTimer = 0.4;
         return;
       }
 
-      const interval = Math.max(0.58, 1.95 - (this.wave - 1) * 0.14);
+      const interval = this.wave === 1 ? 3.2 : Math.max(0.58, 1.95 - (this.wave - 1) * 0.14);
       this.spawnTimer = hasBoss ? interval * 1.45 : interval;
 
       const r = this.renderer.chamberRadius * 1.08;
