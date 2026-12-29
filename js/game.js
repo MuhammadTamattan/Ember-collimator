@@ -34,6 +34,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.motes = [];
       this.prisms = [];
       this.enemies = [];
+      this.horizontalBeams = [];
 
       // Progression & metrics
       this.score = 0;
@@ -52,6 +53,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.spawnTimer = 0.8;
       this.moteTimer = 0.6;
       this.prismTimer = 6.0;
+      this.hBeamTimer = 2.6;
       this.bossSpawnedForWave = 0;
 
       // Screen feel
@@ -132,11 +134,13 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.motes = [];
       this.prisms = [];
       this.enemies = [];
+      this.horizontalBeams = [];
       this.effects.reset();
 
       this.spawnTimer = 0.7;
       this.moteTimer = 0.5;
       this.prismTimer = 4.5;
+      this.hBeamTimer = 2.4;
       this.shakeMag = 0;
       this.damageFlash = 0;
       this.hitStopTimer = 0;
@@ -265,6 +269,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this._updateMotes(dt);
       this._updatePrisms(dt);
       this._solveAndApplyBeams(dt);
+      this._updateHorizontalBeams(dt);
       this._updateNova(dt);
       this._updateSpawner(dt);
       this._updateEnemies(dt);
@@ -618,6 +623,110 @@ window.EmberCollimator = window.EmberCollimator || {};
       }
     }
 
+    _updateHorizontalBeams(dt) {
+      const R = this.renderer.chamberRadius;
+      this.hBeamTimer -= dt;
+      if (this.hBeamTimer <= 0 && this.horizontalBeams.length < 3) {
+        this.hBeamTimer = Math.max(2.2, 4.4 - (this.wave - 1) * 0.25);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const laneSign = Math.random() < 0.5 ? -1 : 1;
+        const y = laneSign * rand(CFG.coreRadius + 34, R * 0.76);
+        this.horizontalBeams.push(EC.Entities.createHorizontalBeam(y, dir, R, this.wave));
+      }
+
+      for (let i = this.horizontalBeams.length - 1; i >= 0; i--) {
+        const hb = this.horizontalBeams[i];
+        if (!hb.active) {
+          hb.telegraph -= dt;
+          if (hb.telegraph <= 0) {
+            hb.active = true;
+            this.effects.spawnDirectionalSparks(
+              hb.startX,
+              hb.y,
+              hb.dir > 0 ? 0 : Math.PI,
+              0.45,
+              10,
+              '#ff8c1a',
+              110,
+              260
+            );
+          }
+          continue;
+        }
+
+        // Advance horizontal particle beam
+        hb.headX += hb.dir * hb.speed * dt;
+        const traveled = Math.abs(hb.headX - hb.startX);
+        if (traveled > hb.length) {
+          hb.tailX = hb.headX - hb.dir * hb.length;
+        }
+
+        // Visible trailing orange particles along the beam wake
+        if (Math.random() < 0.85) {
+          const px = lerp(hb.tailX, hb.headX, Math.random());
+          const py = hb.y + rand(-hb.width * 0.45, hb.width * 0.45);
+          this.effects.spawnSpark(
+            px,
+            py,
+            -hb.dir * rand(30, 110),
+            rand(-38, 38),
+            Math.random() < 0.35 ? '#ffd166' : '#ff7b1a',
+            rand(1.6, 3.6),
+            rand(0.18, 0.42),
+            2.6
+          );
+        }
+
+        // Collision detection: horizontal beam segment vs enemies
+        const beamHalf = hb.width * 0.65;
+        for (let j = this.enemies.length - 1; j >= 0; j--) {
+          const e = this.enemies[j];
+          const hit = pointToSegment(e.x, e.y, hb.tailX, hb.y, hb.headX, hb.y);
+          if (hit.dist <= e.radius + beamHalf) {
+            e.hp -= hb.dps * dt;
+            e.hitFlash = 0.08;
+            e.x += hb.dir * 38 * dt;
+
+            if (Math.random() < 0.7) {
+              this.effects.spawnDirectionalSparks(
+                hit.cx,
+                hit.cy,
+                hb.dir > 0 ? 0 : Math.PI,
+                0.7,
+                2,
+                '#ff922b',
+                90,
+                220
+              );
+            }
+
+            if (e.hp <= 0) {
+              this._killEnemy(j, false);
+            }
+          }
+        }
+
+        // Collision detection: horizontal beam vs Prism Relays
+        for (let pIdx = 0; pIdx < this.prisms.length; pIdx++) {
+          const p = this.prisms[pIdx];
+          const hit = pointToSegment(p.x, p.y, hb.tailX, hb.y, hb.headX, hb.y);
+          if (hit.dist <= p.radius + beamHalf) {
+            p.active = true;
+            if (!hb.hitSet.has(p)) {
+              hb.hitSet.add(p);
+              this.effects.spawnBurst(p.x, p.y, 10, '#ffd166', 60, 170, 1.5, 3.2, 0.2, 0.45);
+              this.audio.playPrismChime();
+            }
+          }
+        }
+
+        // Remove once tail exits the chamber
+        if ((hb.dir > 0 && hb.tailX > hb.endX) || (hb.dir < 0 && hb.tailX < hb.endX)) {
+          this.horizontalBeams.splice(i, 1);
+        }
+      }
+    }
+
     _updateNova(dt) {
       const nova = this.collimator.novaWave;
       if (!nova) return;
@@ -896,6 +1005,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         motes: this.motes,
         prisms: this.prisms,
         enemies: this.enemies,
+        horizontalBeams: this.horizontalBeams,
         effects: this.effects,
         shakeX: this.shakeX,
         shakeY: this.shakeY,

@@ -102,10 +102,36 @@ window.EmberCollimator = window.EmberCollimator || {};
     return enemy;
   }
 
+  function createHorizontalBeam(y, dir, chamberRadius, stage) {
+    const startX = -dir * (chamberRadius * 1.12);
+    const endX = dir * (chamberRadius * 1.18);
+    return {
+      y,
+      dir, // 1 = left-to-right, -1 = right-to-left
+      startX,
+      endX,
+      headX: startX,
+      tailX: startX,
+      length: clampLength(chamberRadius * 0.42, 110, 220),
+      speed: 540 + Math.min(stage - 1, 8) * 32,
+      width: 12,
+      dps: 58 + (stage - 1) * 8,
+      telegraph: 0.72,
+      maxTelegraph: 0.72,
+      active: false,
+      hitSet: new Set(),
+    };
+  }
+
+  function clampLength(val, min, max) {
+    return val < min ? min : val > max ? max : val;
+  }
+
   EC.Entities = {
     createCollimator,
     createEmberMote,
     createPrismRelay,
     createEnemy,
+    createHorizontalBeam,
   };
 })(window.EmberCollimator);

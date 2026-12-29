@@ -71,6 +71,9 @@ window.EmberCollimator = window.EmberCollimator || {};
       // Active collimated beams + refracted splits
       this._drawBeams(ctx, state.collimator, t);
 
+      // Horizontal glowing orange particle beams
+      this._drawHorizontalBeams(ctx, state.horizontalBeams, t);
+
       // Shockwave / Nova rings
       this._drawNovaWave(ctx, state.collimator.novaWave);
       this._drawRings(ctx, state.effects.rings);
@@ -447,6 +450,84 @@ window.EmberCollimator = window.EmberCollimator || {};
         ctx.fillStyle = endFlare;
         ctx.beginPath();
         ctx.arc(b.x2, b.y2, w * 2.2, 0, TAU);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    _drawHorizontalBeams(ctx, beams, t) {
+      if (!beams || beams.length === 0) return;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+
+      for (let i = 0; i < beams.length; i++) {
+        const hb = beams[i];
+        if (!hb.active) {
+          // Telegraph guide line + directional chevrons
+          const prog = 1 - clamp(hb.telegraph / hb.maxTelegraph, 0, 1);
+          const pulse = 0.55 + 0.45 * Math.sin(t * 24 + i);
+          ctx.strokeStyle = `rgba(255, 136, 36, ${(0.22 + 0.35 * prog) * pulse})`;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([8, 10]);
+          ctx.beginPath();
+          ctx.moveTo(hb.startX, hb.y);
+          ctx.lineTo(hb.endX, hb.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Directional chevrons showing beam travel direction
+          const chevronCount = 4;
+          for (let c = 0; c < chevronCount; c++) {
+            const frac = ((t * 1.4 + c / chevronCount) % 1);
+            const cx = lerp(hb.startX, hb.endX, frac);
+            const sz = 7;
+            ctx.strokeStyle = `rgba(255, 184, 77, ${(0.35 + 0.5 * prog) * pulse})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - hb.dir * sz, hb.y - sz * 0.7);
+            ctx.lineTo(cx + hb.dir * sz * 0.4, hb.y);
+            ctx.lineTo(cx - hb.dir * sz, hb.y + sz * 0.7);
+            ctx.stroke();
+          }
+          continue;
+        }
+
+        // Outer glowing orange halo
+        ctx.strokeStyle = 'rgba(255, 110, 18, 0.34)';
+        ctx.lineWidth = hb.width * 2.8;
+        ctx.beginPath();
+        ctx.moveTo(hb.tailX, hb.y);
+        ctx.lineTo(hb.headX, hb.y);
+        ctx.stroke();
+
+        // Mid amber-orange plasma envelope
+        ctx.strokeStyle = 'rgba(255, 158, 42, 0.78)';
+        ctx.lineWidth = hb.width * 1.35;
+        ctx.beginPath();
+        ctx.moveTo(hb.tailX, hb.y);
+        ctx.lineTo(hb.headX, hb.y);
+        ctx.stroke();
+
+        // Incandescent white-gold core
+        ctx.strokeStyle = 'rgba(255, 244, 214, 0.96)';
+        ctx.lineWidth = Math.max(3, hb.width * 0.45);
+        ctx.beginPath();
+        ctx.moveTo(hb.tailX, hb.y);
+        ctx.lineTo(hb.headX, hb.y);
+        ctx.stroke();
+
+        // Directional leading arrowhead flare
+        const tipX = hb.headX;
+        const flare = ctx.createRadialGradient(tipX, hb.y, 2, tipX, hb.y, hb.width * 2.4);
+        flare.addColorStop(0, 'rgba(255, 250, 232, 0.95)');
+        flare.addColorStop(0.4, 'rgba(255, 146, 36, 0.65)');
+        flare.addColorStop(1, 'rgba(255, 90, 12, 0)');
+        ctx.fillStyle = flare;
+        ctx.beginPath();
+        ctx.arc(tipX, hb.y, hb.width * 2.4, 0, TAU);
         ctx.fill();
       }
 
