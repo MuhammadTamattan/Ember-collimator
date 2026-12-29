@@ -1404,7 +1404,7 @@ window.EmberCollimator = window.EmberCollimator || {};
           this.ui.setMutedIcon(muted);
         } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') {
           this.triggerNova();
-        } else if (e.code === 'KeyR' && (this.mode === STATES.PLAYING || this.mode === STATES.GAMEOVER)) {
+        } else if (e.code === 'KeyR' && (this.mode === STATES.PLAYING || this.mode === STATES.PAUSED || this.mode === STATES.VICTORY || this.mode === STATES.GAMEOVER)) {
           this.startNewRun();
         } else if (e.code === 'Enter' && this.mode === STATES.TITLE) {
           this.startNewRun();
