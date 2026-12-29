@@ -154,6 +154,18 @@ window.EmberCollimator = window.EmberCollimator || {};
     };
   }
 
+  function createCharcoalDraft(y, dir, chamberRadius, stage) {
+    return {
+      x: -dir * (chamberRadius * 1.12),
+      y,
+      dir,
+      speed: 125 + Math.min(stage - 2, 6) * 18,
+      radius: 20,
+      length: 76,
+      phase: rand(0, TAU),
+    };
+  }
+
   EC.Entities = {
     createCollimator,
     createEmberMote,
@@ -162,5 +174,6 @@ window.EmberCollimator = window.EmberCollimator || {};
     createHorizontalBeam,
     createCinderCollimatorGate,
     createTargetAperture,
+    createCharcoalDraft,
   };
 })(window.EmberCollimator);

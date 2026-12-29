@@ -80,6 +80,9 @@ window.EmberCollimator = window.EmberCollimator || {};
       // Target Apertures with visible alignment indicators
       this._drawTargetApertures(ctx, state.targetApertures, t);
 
+      // Moving dying charcoal drafts (Level 2+ hazards)
+      this._drawCharcoalDrafts(ctx, state.charcoalDrafts, t);
+
       // Shockwave / Nova rings
       this._drawNovaWave(ctx, state.collimator.novaWave);
       this._drawRings(ctx, state.effects.rings);
@@ -710,6 +713,48 @@ window.EmberCollimator = window.EmberCollimator || {};
           ctx.lineTo(8, sy);
           ctx.stroke();
         });
+
+        ctx.restore();
+      }
+    }
+
+    _drawCharcoalDrafts(ctx, drafts, t) {
+      if (!drafts || drafts.length === 0) return;
+
+      for (let i = 0; i < drafts.length; i++) {
+        const d = drafts[i];
+        ctx.save();
+        ctx.translate(d.x, d.y);
+
+        // Dark smoky wind aura
+        const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, d.radius * 1.8);
+        aura.addColorStop(0, 'rgba(38, 28, 24, 0.88)');
+        aura.addColorStop(0.55, 'rgba(92, 42, 24, 0.42)');
+        aura.addColorStop(1, 'rgba(20, 14, 10, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.radius * 1.8, 0, TAU);
+        ctx.fill();
+
+        // Visible swirling wind streaks
+        ctx.strokeStyle = 'rgba(180, 140, 118, 0.45)';
+        ctx.lineWidth = 1.6;
+        for (let k = -1; k <= 1; k++) {
+          const wy = k * 8;
+          ctx.beginPath();
+          ctx.moveTo(-d.dir * d.length * 0.65, wy + Math.sin(t * 9 + k) * 4);
+          ctx.quadraticCurveTo(0, wy - Math.cos(t * 9 + k) * 6, d.dir * 16, wy);
+          ctx.stroke();
+        }
+
+        // Dying charcoal core with smoldering crimson-ash rim
+        ctx.fillStyle = '#1a120f';
+        ctx.strokeStyle = '#c84b28';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.radius * 0.65, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
 
         ctx.restore();
       }

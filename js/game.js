@@ -36,6 +36,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.enemies = [];
       this.horizontalBeams = [];
       this.targetApertures = [];
+      this.charcoalDrafts = [];
       this.puzzleRings = [
         { radiusRatio: 0.36, teeth: 16, angle: 0, angularVel: 0.12 },
         { radiusRatio: 0.56, teeth: 24, angle: 0.4, angularVel: -0.08 },
@@ -61,6 +62,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.moteTimer = 0.6;
       this.prismTimer = 6.0;
       this.hBeamTimer = 2.6;
+      this.draftTimer = 3.2;
       this.bossSpawnedForWave = 0;
 
       // Screen feel
@@ -143,6 +145,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.enemies = [];
       this.horizontalBeams = [];
       this.targetApertures = [];
+      this.charcoalDrafts = [];
       this.puzzleRings = [
         { radiusRatio: 0.36, teeth: 16, angle: 0, angularVel: 0.12 },
         { radiusRatio: 0.56, teeth: 24, angle: 0.4, angularVel: -0.08 },
@@ -302,6 +305,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this._solveAndApplyBeams(dt);
       this._updateHorizontalBeams(dt);
       this._updateTargetApertures(dt);
+      this._updateCharcoalDrafts(dt);
       this._updateNova(dt);
       this._updateSpawner(dt);
       this._updateEnemies(dt);
@@ -926,6 +930,57 @@ window.EmberCollimator = window.EmberCollimator || {};
       }
     }
 
+    _updateCharcoalDrafts(dt) {
+      if (this.wave < 2) return;
+      const R = this.renderer.chamberRadius;
+      this.draftTimer -= dt;
+      if (this.draftTimer <= 0 && this.charcoalDrafts.length < 3) {
+        this.draftTimer = Math.max(2.6, 4.8 - (this.wave - 2) * 0.35);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const laneSign = Math.random() < 0.5 ? -1 : 1;
+        const y = laneSign * rand(CFG.coreRadius + 30, R * 0.72);
+        this.charcoalDrafts.push(EC.Entities.createCharcoalDraft(y, dir, R, this.wave));
+      }
+
+      const gate = this.cinderGate;
+      for (let i = this.charcoalDrafts.length - 1; i >= 0; i--) {
+        const d = this.charcoalDrafts[i];
+        d.x += d.dir * d.speed * dt;
+        d.phase += dt * 4.5;
+
+        // Visible ash/wind particles trailing the dying charcoal draft
+        if (Math.random() < 0.65) {
+          this.effects.spawnSpark(
+            d.x - d.dir * rand(4, 24),
+            d.y + rand(-d.radius * 0.7, d.radius * 0.7),
+            -d.dir * rand(25, 70),
+            rand(-18, 18),
+            Math.random() < 0.3 ? '#9a4628' : '#5c4b41',
+            rand(1.5, 3.2),
+            rand(0.22, 0.45),
+            2.0
+          );
+        }
+
+        // Collision detection: contact with Cinder-Hearth Collimator Gate or Core triggers failure
+        const hitGate = gate && Math.hypot(d.x - gate.x, d.y - gate.y) <= d.radius + 16;
+        const hitCore = Math.hypot(d.x, d.y) <= d.radius + CFG.coreRadius;
+        if (hitGate || hitCore) {
+          this.damageFlash = 1.0;
+          this.shakeMag = 16;
+          this.effects.spawnBurst(d.x, d.y, 28, P.crimson, 90, 260, 2, 4.5, 0.25, 0.6);
+          this.effects.spawnText(d.x, d.y - 18, 'CHARCOAL DRAFT!', P.crimsonBright, 1.2);
+          this.audio.playCoreHit();
+          this._triggerGameOver();
+          return;
+        }
+
+        if ((d.dir > 0 && d.x > R * 1.22) || (d.dir < 0 && d.x < -R * 1.22)) {
+          this.charcoalDrafts.splice(i, 1);
+        }
+      }
+    }
+
     _updateNova(dt) {
       const nova = this.collimator.novaWave;
       if (!nova) return;
@@ -1135,6 +1190,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.enemies = [];
       this.horizontalBeams = [];
       this.targetApertures = [];
+      this.charcoalDrafts = [];
       this._advanceWave();
       this.ui.onStateChange(this.mode, this);
       this._syncHUD(true);
@@ -1253,6 +1309,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         enemies: this.enemies,
         horizontalBeams: this.horizontalBeams,
         targetApertures: this.targetApertures,
+        charcoalDrafts: this.charcoalDrafts,
         puzzleRings: this.puzzleRings,
         cinderGate: this.cinderGate,
         effects: this.effects,
