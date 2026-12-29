@@ -32,8 +32,10 @@
     const elCombo = document.getElementById('hud-combo');
     const elBest = document.getElementById('hud-best');
     const elWave = document.getElementById('hud-wave');
+    const elPuzzleProgress = document.getElementById('hud-puzzle-progress');
     const elWaveBar = document.getElementById('hud-wave-bar');
     const elObjective = document.getElementById('hud-objective');
+    const elHazardWarning = document.getElementById('hud-hazard-warning');
     const elFluxBar = document.getElementById('hud-flux-bar');
     const elFluxHint = document.getElementById('hud-flux-hint');
     const elHeatBar = document.getElementById('hud-heat-bar');
@@ -97,9 +99,16 @@
         elBest.textContent = formatNumber(data.best);
         elCombo.textContent = `×${data.combo.toFixed(1)}`;
         elWave.textContent = `STAGE ${pad2(data.wave)}`;
+        if (elPuzzleProgress && data.puzzleProgress) {
+          elPuzzleProgress.textContent = data.puzzleProgress;
+        }
         elWaveBar.style.width = `${(data.waveProgress * 100).toFixed(1)}%`;
         if (elObjective && data.objectiveText) {
           elObjective.textContent = data.objectiveText;
+        }
+        if (elHazardWarning) {
+          elHazardWarning.classList.toggle('hidden', !data.hazardWarning);
+          if (data.hazardWarning) elHazardWarning.textContent = data.hazardWarning;
         }
 
         elFluxBar.style.width = `${(data.flux * 100).toFixed(1)}%`;

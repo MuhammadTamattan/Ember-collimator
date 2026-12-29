@@ -1290,13 +1290,22 @@ window.EmberCollimator = window.EmberCollimator || {};
         }
       }
 
+      const hasDraft = this.charcoalDrafts && this.charcoalDrafts.length > 0;
+      const hazardWarning = this.collimator.overheated
+        ? '⚠ THERMAL OVERHEAT — RELEASE TO VENT'
+        : hasDraft
+          ? '⚠ CHARCOAL DRAFT INCOMING — DODGE!'
+          : '';
+
       this.ui.updateHUD({
         score: this.score,
         best: this.bestScore,
         combo: this.combo,
         wave: this.wave,
-        waveProgress: clamp(this.waveKills / Math.max(1, this.waveQuota), 0, 1),
+        puzzleProgress: `${litTargets}/${totalTargets}`,
+        waveProgress: clamp(litTargets / Math.max(1, totalTargets), 0, 1),
         objectiveText,
+        hazardWarning,
         flux: clamp(this.collimator.flux / CFG.fluxMax, 0, 1),
         heat: clamp(this.collimator.heat, 0, 1),
         overheated: this.collimator.overheated,
