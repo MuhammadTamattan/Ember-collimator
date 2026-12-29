@@ -35,6 +35,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.prisms = [];
       this.enemies = [];
       this.horizontalBeams = [];
+      this.cinderGate = EC.Entities.createCinderCollimatorGate();
 
       // Progression & metrics
       this.score = 0;
@@ -135,6 +136,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       this.prisms = [];
       this.enemies = [];
       this.horizontalBeams = [];
+      this.cinderGate = EC.Entities.createCinderCollimatorGate();
       this.effects.reset();
 
       this.spawnTimer = 0.7;
@@ -265,6 +267,7 @@ window.EmberCollimator = window.EmberCollimator || {};
       }
 
       this._updateInput(dt);
+      this._updateCinderGate(dt);
       this._updateCollimator(dt);
       this._updateMotes(dt);
       this._updatePrisms(dt);
@@ -325,6 +328,27 @@ window.EmberCollimator = window.EmberCollimator || {};
 
       const wantFire = this.pointerDown || this.keys.has('Space') || this.keys.has('KeyW') || this.keys.has('ArrowUp');
       col.firing = wantFire && !col.overheated;
+    }
+
+    _updateCinderGate(dt) {
+      const gate = this.cinderGate;
+      if (!gate) return;
+      const limitY = this.renderer.chamberRadius * 0.78;
+
+      if (this.keys.has('KeyI')) gate.targetY -= 240 * dt;
+      if (this.keys.has('KeyK')) gate.targetY += 240 * dt;
+      if (this.keys.has('KeyJ') || this.keys.has('BracketLeft')) gate.targetGap -= 90 * dt;
+      if (this.keys.has('KeyL') || this.keys.has('BracketRight')) gate.targetGap += 90 * dt;
+
+      if (gate.dragging && this.pointerActive) {
+        gate.targetY = this.pointerWorld.y;
+      }
+
+      gate.targetY = clamp(gate.targetY, -limitY, limitY);
+      gate.targetGap = clamp(gate.targetGap, gate.minGap, gate.maxGap);
+      gate.y = damp(gate.y, gate.targetY, 16, dt);
+      gate.gap = damp(gate.gap, gate.targetGap, 16, dt);
+      if (gate.flash > 0) gate.flash = Math.max(0, gate.flash - dt);
     }
 
     _updateCollimator(dt) {
@@ -659,6 +683,25 @@ window.EmberCollimator = window.EmberCollimator || {};
         const traveled = Math.abs(hb.headX - hb.startX);
         if (traveled > hb.length) {
           hb.tailX = hb.headX - hb.dir * hb.length;
+        }
+
+        // Check Cinder-Hearth Collimator Gate narrowing
+        const gate = this.cinderGate;
+        if (gate && !hb.collimated) {
+          const crossed = (hb.dir > 0 && hb.headX >= gate.x && hb.tailX <= gate.x) ||
+                          (hb.dir < 0 && hb.headX <= gate.x && hb.tailX >= gate.x);
+          if (crossed && Math.abs(hb.y - gate.y) <= gate.gap * 0.5 + hb.width * 0.5) {
+            hb.collimated = true;
+            const tightFactor = clamp(1 - (gate.gap - gate.minGap) / (gate.maxGap - gate.minGap), 0.15, 1);
+            hb.width = Math.max(4, hb.width * lerp(0.75, 0.36, tightFactor));
+            hb.dps *= lerp(1.35, 2.1, tightFactor);
+            gate.flash = 0.38;
+            this._addScore(Math.round(120 * this.combo));
+            this.collimator.flux = Math.min(CFG.fluxMax, this.collimator.flux + 8);
+            this.effects.spawnBurst(gate.x, hb.y, 14, '#fff0b3', 80, 220, 1.5, 3.2, 0.2, 0.45);
+            this.effects.spawnText(gate.x, hb.y - 18, 'COLLIMATED!', P.gold, 1.0);
+            this.audio.playPrismChime();
+          }
         }
 
         // Visible trailing orange particles along the beam wake
@@ -1006,6 +1049,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         prisms: this.prisms,
         enemies: this.enemies,
         horizontalBeams: this.horizontalBeams,
+        cinderGate: this.cinderGate,
         effects: this.effects,
         shakeX: this.shakeX,
         shakeY: this.shakeY,
@@ -1036,13 +1080,31 @@ window.EmberCollimator = window.EmberCollimator || {};
         if (e.button === 2) {
           this.triggerNova();
         } else if (e.button === 0) {
-          this.pointerDown = true;
+          const gate = this.cinderGate;
+          if (gate && Math.abs(this.pointerWorld.x - gate.x) <= 26 && Math.abs(this.pointerWorld.y - gate.y) <= gate.gap * 0.5 + 24) {
+            gate.dragging = true;
+          } else {
+            this.pointerDown = true;
+          }
         }
       });
 
       window.addEventListener('pointerup', (e) => {
-        if (e.button === 0) this.pointerDown = false;
+        if (e.button === 0) {
+          this.pointerDown = false;
+          if (this.cinderGate) this.cinderGate.dragging = false;
+        }
       });
+
+      this.canvas.addEventListener('wheel', (e) => {
+        if (this.mode !== STATES.PLAYING || !this.cinderGate) return;
+        e.preventDefault();
+        this.cinderGate.targetGap = clamp(
+          this.cinderGate.targetGap + Math.sign(e.deltaY) * 8,
+          this.cinderGate.minGap,
+          this.cinderGate.maxGap
+        );
+      }, { passive: false });
 
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 

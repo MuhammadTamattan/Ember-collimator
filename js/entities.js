@@ -127,11 +127,26 @@ window.EmberCollimator = window.EmberCollimator || {};
     return val < min ? min : val > max ? max : val;
   }
 
+  function createCinderCollimatorGate() {
+    return {
+      x: 0,
+      y: -95,
+      targetY: -95,
+      gap: 64,
+      targetGap: 64,
+      minGap: 20,
+      maxGap: 124,
+      dragging: false,
+      flash: 0,
+    };
+  }
+
   EC.Entities = {
     createCollimator,
     createEmberMote,
     createPrismRelay,
     createEnemy,
     createHorizontalBeam,
+    createCinderCollimatorGate,
   };
 })(window.EmberCollimator);

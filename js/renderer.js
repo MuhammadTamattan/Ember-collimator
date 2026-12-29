@@ -74,6 +74,9 @@ window.EmberCollimator = window.EmberCollimator || {};
       // Horizontal glowing orange particle beams
       this._drawHorizontalBeams(ctx, state.horizontalBeams, t);
 
+      // Movable Cinder-Hearth Collimator Gate
+      this._drawCinderGate(ctx, state.cinderGate, t);
+
       // Shockwave / Nova rings
       this._drawNovaWave(ctx, state.collimator.novaWave);
       this._drawRings(ctx, state.effects.rings);
@@ -531,6 +534,70 @@ window.EmberCollimator = window.EmberCollimator || {};
         ctx.fill();
       }
 
+      ctx.restore();
+    }
+
+    _drawCinderGate(ctx, gate, t) {
+      if (!gate) return;
+      const railH = this.chamberRadius * 0.84;
+      const halfGap = gate.gap * 0.5;
+      const flash = gate.flash > 0 ? clamp(gate.flash / 0.38, 0, 1) : 0;
+
+      ctx.save();
+
+      // Vertical brass guide rail
+      ctx.strokeStyle = 'rgba(201, 138, 59, 0.28)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(gate.x, -railH);
+      ctx.lineTo(gate.x, railH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Glowing slit aperture field between jaws
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const slitGlow = ctx.createLinearGradient(gate.x - 16, gate.y, gate.x + 16, gate.y);
+      slitGlow.addColorStop(0, 'rgba(255, 140, 26, 0)');
+      slitGlow.addColorStop(0.5, `rgba(255, 210, 102, ${0.28 + flash * 0.55})`);
+      slitGlow.addColorStop(1, 'rgba(255, 140, 26, 0)');
+      ctx.fillStyle = slitGlow;
+      ctx.fillRect(gate.x - 16, gate.y - halfGap, 32, gate.gap);
+      ctx.restore();
+
+      // Upper & lower movable cinder-hearth brass/obsidian jaws
+      [-1, 1].forEach((side) => {
+        const jy = gate.y + side * halfGap;
+        const jawH = 18;
+        const jawW = 28;
+        ctx.save();
+        ctx.translate(gate.x, jy);
+
+        ctx.fillStyle = '#241812';
+        ctx.strokeStyle = gate.dragging || flash > 0.1 ? P.whiteHot : P.brass;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-jawW * 0.5, 0);
+        ctx.lineTo(jawW * 0.5, 0);
+        ctx.lineTo(jawW * 0.35, side * jawH);
+        ctx.lineTo(-jawW * 0.35, side * jawH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing inner focusing lens lip
+        ctx.strokeStyle = flash > 0.1 ? P.whiteHot : P.gold;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-jawW * 0.42, 0);
+        ctx.lineTo(jawW * 0.42, 0);
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      void t;
       ctx.restore();
     }
 
