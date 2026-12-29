@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G1582: EMBER COLLIMATOR</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="G1582 Ember Collimator Canvas"></canvas>
+
+    <!-- Active Play HUD -->
+    <div id="hud" class="hud hidden" aria-hidden="true">
+      <div class="hud-top">
+        <div class="hud-cluster hud-left">
+          <div class="hud-stat">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value tabular">0</span>
+          </div>
+          <div class="hud-stat hud-combo">
+            <span class="hud-label">COHERENCE</span>
+            <span id="hud-combo" class="hud-value amber tabular">×1.0</span>
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-center">
+          <div class="stage-pill">
+            <span class="stage-code">G1582</span>
+            <span class="stage-divider"></span>
+            <span id="hud-wave" class="stage-text">STAGE 01</span>
+          </div>
+          <div class="wave-progress-track">
+            <div id="hud-wave-bar" class="wave-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-right">
+          <div class="hud-stat align-right">
+            <span class="hud-label">BEST</span>
+            <span id="hud-best" class="hud-value muted tabular">0</span>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+              <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="8" y1="5" x2="8" y2="19"></line>
+                <line x1="16" y1="5" x2="16" y2="19"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="gauge-group">
+          <span class="gauge-label">FLUX NOVA</span>
+          <div class="gauge-track flux-track">
+            <div id="hud-flux-bar" class="gauge-fill flux-fill"></div>
+          </div>
+          <span id="hud-flux-hint" class="gauge-badge hidden">READY · RMB / SHIFT</span>
+        </div>
+
+        <div class="core-pips-group">
+          <span class="gauge-label">CORE INTEGRITY</span>
+          <div id="hud-integrity" class="integrity-pips" role="meter" aria-label="Core Integrity"></div>
+        </div>
+
+        <div class="gauge-group align-right">
+          <span class="gauge-label">THERMAL LOAD</span>
+          <div class="gauge-track heat-track">
+            <div id="hud-heat-bar" class="gauge-fill heat-fill"></div>
+          </div>
+          <span id="hud-heat-state" class="gauge-state">NOMINAL</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="overlay-title" class="overlay">
+      <div class="title-card">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>UNIT G1582 · OPTICAL FURNACE ARRAY</span>
+        </div>
+        <h1 class="game-title">
+          <span class="title-ember">EMBER</span>
+          <span class="title-collimator">COLLIMATOR</span>
+        </h1>
+        <p class="game-subtitle">
+          Gather drifting embers inside your aperture. Focus the twin lenses to sear slag, bend beams through prism relays, and ignite the chamber.
+        </p>
+
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary" type="button">
+            <span>IGNITE CORE</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </button>
+          <div id="title-best-wrap" class="best-badge hidden">
+            BEST SCORE <strong id="title-best-score">0</strong>
+          </div>
+        </div>
+
+        <div class="controls-strip" aria-label="Controls">
+          <div class="ctrl-item"><kbd>MOUSE</kbd><span>AIM</span></div>
+          <div class="ctrl-item"><kbd>HOLD LMB / SPACE</kbd><span>COLLIMATE</span></div>
+          <div class="ctrl-item"><kbd>RELEASE</kbd><span>GATHER / VENT</span></div>
+          <div class="ctrl-item"><kbd>RMB / SHIFT</kbd><span>NOVA PULSE</span></div>
+          <div class="ctrl-item"><kbd>P</kbd><span>PAUSE</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="panel-card">
+        <div class="eyebrow">
+          <span class="eyebrow-dot amber"></span>
+          <span>CHAMBER STABILIZED</span>
+        </div>
+        <h2 class="panel-title">PAUSED</h2>
+        <div class="panel-stats">
+          <div class="panel-stat">
+            <span>SCORE</span>
+            <strong id="pause-score" class="tabular">0</strong>
+          </div>
+          <div class="panel-stat">
+            <span>STAGE</span>
+            <strong id="pause-wave" class="tabular">01</strong>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
+          <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART</button>
+          <button id="btn-menu-pause" class="btn-ghost" type="button">TITLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="panel-card">
+        <div class="eyebrow">
+          <span class="eyebrow-dot danger"></span>
+          <span>CORE DEPRESSURIZED</span>
+        </div>
+        <h2 class="panel-title">EXTINGUISHED</h2>
+        <div id="gameover-new-best" class="new-best-pill hidden">NEW HIGH SCORE</div>
+        <div class="panel-stats grid-2">
+          <div class="panel-stat">
+            <span>FINAL SCORE</span>
+            <strong id="gameover-score" class="amber tabular">0</strong>
+          </div>
+          <div class="panel-stat">
+            <span>BEST SCORE</span>
+            <strong id="gameover-best" class="tabular">0</strong>
+          </div>
+          <div class="panel-stat">
+            <span>STAGE REACHED</span>
+            <strong id="gameover-wave" class="tabular">01</strong>
+          </div>
+          <div class="panel-stat">
+            <span>EMBERS REFINED</span>
+            <strong id="gameover-refined" class="tabular">0</strong>
+          </div>
+          <div class="panel-stat">
+            <span>MAX COHERENCE</span>
+            <strong id="gameover-combo" class="tabular">×1.0</strong>
+          </div>
+          <div class="panel-stat">
+            <span>PRISM REFRACTS</span>
+            <strong id="gameover-refracts" class="tabular">0</strong>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-retry" class="btn-primary" type="button">RE-IGNITE</button>
+          <button id="btn-menu-gameover" class="btn-ghost" type="button">TITLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Banner Toast -->
+    <div id="stage-banner" class="stage-banner hidden" aria-live="polite">
+      <span id="stage-banner-eyebrow" class="banner-eyebrow">ALIGNMENT SEQUENCE</span>
+      <span id="stage-banner-title" class="banner-title">STAGE 01</span>
+    </div>
+  </div>
+
+  <!-- Ordered classic scripts so index.html works seamlessly on both file:// and http:// -->
+  <script src="js/constants.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
