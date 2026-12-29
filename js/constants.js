@@ -11,6 +11,7 @@ window.EmberCollimator = window.EmberCollimator || {};
     TITLE: 'title',
     PLAYING: 'playing',
     PAUSED: 'paused',
+    VICTORY: 'victory',
     GAMEOVER: 'gameover',
   };
 

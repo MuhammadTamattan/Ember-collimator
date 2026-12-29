@@ -17,7 +17,14 @@
     const elOverlayTitle = document.getElementById('overlay-title');
     const elOverlayInstructions = document.getElementById('overlay-instructions');
     const elOverlayPause = document.getElementById('overlay-pause');
+    const elOverlayVictory = document.getElementById('overlay-victory');
     const elOverlayGameOver = document.getElementById('overlay-gameover');
+    const elVictoryTitle = document.getElementById('victory-title');
+    const elVictoryScore = document.getElementById('victory-score');
+    const elVictoryBonus = document.getElementById('victory-bonus');
+    const elVictoryCombo = document.getElementById('victory-combo');
+    const elVictoryRefined = document.getElementById('victory-refined');
+    const elBtnContinueLevel = document.getElementById('btn-continue-level');
     const elSelectedLevelName = document.getElementById('selected-level-name');
     const elLevelSelect = document.getElementById('level-select');
 
@@ -127,6 +134,7 @@
       onStateChange(mode, game) {
         elOverlayTitle.classList.toggle('hidden', mode !== STATES.TITLE);
         elOverlayPause.classList.toggle('hidden', mode !== STATES.PAUSED);
+        elOverlayVictory.classList.toggle('hidden', mode !== STATES.VICTORY);
         elOverlayGameOver.classList.toggle('hidden', mode !== STATES.GAMEOVER);
         elHud.classList.toggle('hidden', mode !== STATES.PLAYING);
         elHud.setAttribute('aria-hidden', String(mode !== STATES.PLAYING));
@@ -141,6 +149,13 @@
         } else if (mode === STATES.PAUSED) {
           elPauseScore.textContent = formatNumber(game.score);
           elPauseWave.textContent = pad2(game.wave);
+        } else if (mode === STATES.VICTORY) {
+          elVictoryTitle.textContent = `STAGE ${pad2(game.wave)} COMPLETE`;
+          elVictoryScore.textContent = formatNumber(game.score);
+          elVictoryBonus.textContent = `+${formatNumber(game.lastStageBonus || 500)}`;
+          elVictoryCombo.textContent = `×${game.combo.toFixed(1)}`;
+          elVictoryRefined.textContent = formatNumber(game.embersRefined);
+          elBtnContinueLevel.textContent = `CONTINUE TO LEVEL ${game.wave + 1}`;
         } else if (mode === STATES.GAMEOVER) {
           elGOScore.textContent = formatNumber(game.score);
           elGOBest.textContent = formatNumber(game.bestScore);
@@ -187,6 +202,8 @@
     document.getElementById('btn-resume').addEventListener('click', () => game.togglePause());
     document.getElementById('btn-restart-pause').addEventListener('click', () => game.startNewRun());
     document.getElementById('btn-menu-pause').addEventListener('click', () => game.returnToTitle());
+    document.getElementById('btn-continue-level').addEventListener('click', () => game.continueToNextStage());
+    document.getElementById('btn-menu-victory').addEventListener('click', () => game.returnToTitle());
     document.getElementById('btn-retry').addEventListener('click', () => game.startNewRun());
     document.getElementById('btn-menu-gameover').addEventListener('click', () => game.returnToTitle());
 

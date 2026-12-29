@@ -264,7 +264,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         return;
       }
 
-      if (this.mode === STATES.PAUSED || this.mode === STATES.GAMEOVER) {
+      if (this.mode === STATES.PAUSED || this.mode === STATES.GAMEOVER || this.mode === STATES.VICTORY) {
         this.audio.updateBeam(0, 0, false, false);
         return;
       }
@@ -816,9 +816,9 @@ window.EmberCollimator = window.EmberCollimator || {};
                 this.effects.spawnText(ta.x, ta.y - 24, `TARGET ACTIVATED +${pts}`, P.patinaBright, 1.1);
                 this.audio.playPrismChime();
 
-                // Completing the introductory target puzzle advances Level 1
+                // Completing the introductory target puzzle triggers Level 1 Victory
                 if (this.wave === 1) {
-                  this._advanceWave();
+                  this._triggerLevelVictory();
                 } else {
                   this.waveKills += 3;
                   if (this.waveKills >= this.waveQuota) {
@@ -1049,6 +1049,36 @@ window.EmberCollimator = window.EmberCollimator || {};
       if (this.waveKills >= this.waveQuota) {
         this._advanceWave();
       }
+    }
+
+    _triggerLevelVictory() {
+      this.mode = STATES.VICTORY;
+      this.pointerDown = false;
+      this.audio.updateBeam(0, 0, false, false);
+      const bonus = 500 * this.wave;
+      this.lastStageBonus = bonus;
+      this._addScore(bonus);
+
+      // Celebratory victory animations
+      const R = this.renderer.chamberRadius;
+      this.effects.spawnRing(0, 0, 24, R * 0.95, P.gold, 4.5, 0.8);
+      this.effects.spawnRing(0, 0, 12, R * 0.72, P.patinaBright, 3.5, 0.65);
+      this.effects.spawnBurst(0, 0, 36, P.gold, 120, 340, 2, 4.5, 0.35, 0.85);
+      this.effects.spawnText(0, -68, `STAGE ${EC.Math.pad2(this.wave)} COMPLETE! +${bonus}`, P.gold, 1.3);
+      this.audio.playStageUp();
+
+      this.ui.onStateChange(this.mode, this);
+    }
+
+    continueToNextStage() {
+      this.audio.unlock();
+      this.mode = STATES.PLAYING;
+      this.enemies = [];
+      this.horizontalBeams = [];
+      this.targetApertures = [];
+      this._advanceWave();
+      this.ui.onStateChange(this.mode, this);
+      this._syncHUD(true);
     }
 
     _advanceWave() {
