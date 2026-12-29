@@ -871,7 +871,7 @@ window.EmberCollimator = window.EmberCollimator || {};
           const hit = pointToSegment(ta.x, ta.y, hb.tailX, hb.y, hb.headX, hb.y);
           if (hit.dist <= ta.slitHalf + hb.width * 0.4) {
             if (hb.collimated) {
-              ta.alignment = Math.min(1, ta.alignment + 1.45 * dt);
+              ta.alignment = Math.min(1, ta.alignment + (this.wave === 1 ? 4.5 : 2.6) * dt);
               ta.flash = 0.14;
               if (ta.alignment >= 1 && !ta.activated) {
                 ta.activated = true;
@@ -913,7 +913,7 @@ window.EmberCollimator = window.EmberCollimator || {};
     _updateTargetApertures(dt) {
       const R = this.renderer.chamberRadius;
       const desiredTargets = this.wave === 1 ? 1 : 3;
-      if (this.targetApertures.length < desiredTargets) {
+      while (this.targetApertures.length < desiredTargets) {
         const hasLeft = this.targetApertures.some((t) => t.side === -1);
         const side = hasLeft ? 1 : -1;
         const laneSign = Math.random() < 0.5 ? -1 : 1;
@@ -932,7 +932,7 @@ window.EmberCollimator = window.EmberCollimator || {};
         }
         // Gentle alignment decay when not actively receiving collimated rays
         if (ta.flash <= 0 && ta.alignment > 0) {
-          ta.alignment = Math.max(0, ta.alignment - 0.14 * dt);
+          ta.alignment = Math.max(0, ta.alignment - 0.05 * dt);
         }
       }
     }
